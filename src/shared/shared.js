@@ -208,6 +208,7 @@
       },
       repoContext(repo) {
         const params = new URLSearchParams({ owner: repo.owner, repo: repo.repo });
+        if (repo.repositoryID) params.set("repo_id", String(repo.repositoryID));
         return request(`/plugin/v1/repo-context?${params.toString()}`);
       },
       syncStarState(repo, isStarred) {
@@ -216,6 +217,7 @@
           body: JSON.stringify({
             owner: repo.owner,
             repo: repo.repo,
+            repository_id: repo.repositoryID,
             state: isStarred ? "starred" : "unstarred"
           })
         });
@@ -223,19 +225,19 @@
       loadMoreRecommendations(repo) {
         return request("/plugin/v1/recommendations/more", {
           method: "POST",
-          body: JSON.stringify({ owner: repo.owner, repo: repo.repo })
+          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, repository_id: repo.repositoryID })
         });
       },
       saveNote(repo, content) {
         return request("/plugin/v1/notes", {
           method: "PATCH",
-          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, content })
+          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, repository_id: repo.repositoryID, content })
         });
       },
       saveTags(repo, tagIDs) {
         return request("/plugin/v1/tags", {
           method: "PATCH",
-          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, tag_ids: tagIDs })
+          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, repository_id: repo.repositoryID, tag_ids: tagIDs })
         });
       },
       saveLibraryState(repo, state) {
@@ -244,6 +246,7 @@
           body: JSON.stringify({
             owner: repo.owner,
             repo: repo.repo,
+            repository_id: repo.repositoryID,
             state
           })
         });
@@ -251,7 +254,7 @@
       openAction(repo, action) {
         return request("/plugin/v1/actions/open", {
           method: "POST",
-          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, action })
+          body: JSON.stringify({ owner: repo.owner, repo: repo.repo, repository_id: repo.repositoryID, action })
         });
       },
       events(params, handlers) {

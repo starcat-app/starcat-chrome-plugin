@@ -102,28 +102,29 @@
 
   async function loadContext(client, repo, force) {
     const key = repo.fullName.toLowerCase();
+    const requestKey = `${key}:${repo.repositoryID || ""}`;
     const cached = contextCache.get(key);
-    if (!force && cached && Date.now() - cached.loadedAt < CACHE_TTL_MS) {
+    if (!force && cached && cached.repositoryID === repo.repositoryID && Date.now() - cached.loadedAt < CACHE_TTL_MS) {
       return cached.value;
     }
-    if (!force && inFlight.has(key)) {
-      return inFlight.get(key);
+    if (!force && inFlight.has(requestKey)) {
+      return inFlight.get(requestKey);
     }
-    if (force && inFlight.has(key)) {
+    if (force && inFlight.has(requestKey)) {
       // A Star/Unstar confirmation must never reuse the request that started
       // before GitHub changed state. Wait for it to settle, then issue a new one.
-      await inFlight.get(key).catch(() => null);
+      await inFlight.get(requestKey).catch(() => null);
     }
 
     const request = client.repoContext(repo)
       .then((value) => {
-        contextCache.set(key, { value, loadedAt: Date.now() });
+        contextCache.set(key, { value, loadedAt: Date.now(), repositoryID: repo.repositoryID });
         return value;
       })
       .finally(() => {
-        inFlight.delete(key);
+        inFlight.delete(requestKey);
       });
-    inFlight.set(key, request);
+    inFlight.set(requestKey, request);
     return request;
   }
 
@@ -1090,6 +1091,13 @@
   function currentGitHubRepositoryPage() {
     const repo = StarcatCompanion.parseGitHubRepo(location.href);
     if (!repo) return null;
+
+    // Match the metadata to this route before trusting it during GitHub navigation.
+    const metadataPath = document.querySelector('meta[name="octolytics-dimension-repository_nwo"]')?.content;
+    if (metadataPath?.toLowerCase() === repo.fullName.toLowerCase()) {
+      const id = Number(document.querySelector('meta[name="octolytics-dimension-repository_id"]')?.content);
+      if (Number.isSafeInteger(id) && id > 0) repo.repositoryID = id;
+    }
 
     const parts = location.pathname.split("/").filter(Boolean);
     if (parts.length === 2) return repo;
